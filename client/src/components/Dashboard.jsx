@@ -42,7 +42,7 @@ const Dashboard = () => {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newTask) });
     if (!r.ok) throw new Error('Create failed');
     const c = await r.json();
-    setTasks(prev => [c, ...prev]);
+    setTasks(prev => [c.data, ...prev]);
   };
 
   const handleToggle = async id => {

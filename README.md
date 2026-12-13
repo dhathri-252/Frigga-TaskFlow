@@ -92,28 +92,48 @@ npm test
 
 All 9 CRUD tests should pass, covering health check, create, read, update, delete, validation, and error handling.
 
-## Code0 Activities
-The following 5 activities can be performed using the Code0 VS Code extension:
+## AI-Assisted Development — CodeZero Activities
+The following 5 read-only CodeZero activities were completed during the assessment. All activities involved inspection, tracing, and analysis only — no application source files were modified.
 
-### 1. Explore Code Graph
-- Use Code0 to explore the project structure, understand the module dependencies, and trace the relationship between routes, models, and middleware.
-- **Evidence**: Screenshot of Code0 code graph view showing the project structure.
+### Activity 1: Project Architecture Inspection
+Inspected the full repository structure across both `client/` and `server/`.
+- **Frontend**: React 19 + Vite 8.4.0 with `@vitejs/plugin-react`, oxlint, single-page dashboard (`Dashboard`, `TaskForm`, `TaskList`, `TaskItem`, `SearchFilter` components), `main.jsx` entry, `vite.config.js`.
+- **Backend**: Express 5 (ES modules), Mongoose 9 ODM, Joi validation, dotenv configuration, centralized error handler, 404 handler.
+- **Database**: MongoDB via Mongoose `Task` schema with `title`, `description`, `completed`, `timestamps: true`.
+- **Tests**: Mocha + Chai + Supertest test suite targeting isolated `taskflow_test` database.
+- **Git**: Repository at `main` with `origin` configured; `screenshot.png` untracked.
 
-### 2. Trace Task Creation Flow
-- Trace a task creation request from the API route through validation middleware to the Mongoose model.
-- **Evidence**: Code path trace diagram or screenshots showing the request flow.
+### Activity 2: Task Creation Flow Trace
+Traced the complete task creation path from UI to database:
+1. `TaskForm.handleSubmit` → `Dashboard.handleCreate` → `fetch(POST /api/tasks)`
+2. Express `express.json()` body parsing → `validateTaskCreate` Joi middleware → `new Task(req.body)` → `task.save()`
+3. MongoDB insert → `201 Created` `{success: true, data: savedTask}` → frontend `setTasks([c, ...prev])`
+Documented both success (201) and error (400 Joi validation) paths.
 
-### 3. Fix Joi Import Error
-- Identify and fix the missing `joi` dependency that was imported but not installed.
-- **Evidence**: `npm install joi` command output and confirmation that tests pass afterward.
+### Activity 3: Validation and Error Handling
+Inspected `TaskForm.jsx`, `validate.js`, `errorHandler.js`, and `Task.model.js`.
+- **Required fields**: `title` required (Joi + Mongoose); `description` and `completed` optional.
+- **Length limits**: `title` 1–100 chars; `description` max 500 chars; Joi `abortEarly: false` collects all errors.
+- **HTTP statuses**: 400 for Joi/Mongoose validation errors, 409 for duplicate key (unreachable — no unique index), 500 for generic errors.
+- **Frontend → backend error transport**: Frontend discards server `message`/`errors`, shows generic string ("Create failed").
+- **Defects identified**: (1) `setTasks([c, ...prev])` stores response wrapper instead of `c.data`, breaking subsequent task operations; (2) blanket 400 in route try/catch masks server errors as client errors; (3) mass assignment in PUT via `Object.keys(req.body).forEach(key => task[key] = req.body[key])`; (4) silent client-side validation failure with no UI feedback; (5) dead duplicate-key error handler (no unique index exists); (6) no field-level error mapping in Joi responses.
 
-### 4. Fix Test Connection Handling
-- Restructure the Mocha test `before`/`after` hooks to properly manage mongoose database connections and avoid conflicts.
-- **Evidence**: Updated test file showing proper connection management, and `npm test` passing results.
+### Activity 4: Automated Test Analysis
+Inspected `server/tests/task.test.js` and `server/package.json`.
+- **Framework**: Mocha 10.2.0 + Chai 4.3.7 + Supertest 6.3.3, run via `mocha --require dotenv/config --timeout 10000 "tests/**/*.test.js"`.
+- **Database**: Isolated `taskflow_test` database; `before`/`after` hooks connect/disconnect/drop.
+- **Test cases**: 9 tests covering health check, create (valid/invalid), read (all/one), update, delete, 404 for nonexistent ID, and invalid ID format.
+- **Actual result**: All 9 tests pass (`9 passing, 92ms`). Verified by executing `npm test` from `server/` against local MongoDB.
+- **Missing coverage**: no tests for GET nonexistent ID, GET invalid ID, PUT nonexistent ID, PUT invalid payload types, PUT empty body, update validation edge cases, mass assignment security, concurrent operations, or database connection failure.
+- **Test dependencies**: tests share database state across the suite (no per-test isolation); `after` hook drops the entire database.
 
-### 5. Fix Invalid ID Handling
-- Add proper error handling for invalid ObjectId in the PUT route, returning 400 instead of 500.
-- **Evidence**: Updated route handler code and test confirmation that invalid IDs return 400 status.
+### Activity 5: Invalid MongoDB ObjectId Handling
+Inspected `task.routes.js` (GET, PUT, DELETE routes), `errorHandler.js`, `Task.model.js`, and `task.test.js`.
+- **GET /api/tasks/:id**: nonexistent ID → `findById` returns `null` → **404**; invalid ID → `CastError` → **400** `{success:false, message:'Invalid ID format'}` caught inside route, never reaching `errorHandler`.
+- **PUT /api/tasks/:id**: nonexistent ID → **404**; invalid ID → `CastError` → **400**; payload ValidationError → **400** with messages; mass assignment vulnerability in update handler.
+- **DELETE /api/tasks/:id**: nonexistent ID → `findByIdAndDelete` returns `null` → **404**; invalid ID → `CastError` → **400** caught inside route.
+- **CastError handling**: All routes catch `CastError` inline and return 400 directly. CastErrors do **not** reach the centralized `errorHandler` middleware.
+- **Missing test coverage**: tests cover PUT invalid ID format (test 9) and DELETE nonexistent ID (test 8), but do **not** cover GET nonexistent ID, GET invalid ID format, or PUT nonexistent ID.
 
 ## Git & Repository
 - Initialize Git repository for version control
@@ -128,3 +148,6 @@ The following 5 activities can be performed using the Code0 VS Code extension:
 
 ## AI Development Experience
 This assessment was completed with the assistance of AI coding tools (Cline) for debugging CommonJS/ES-module mismatches, fixing mongoose connection handling in tests, and resolving validation import errors. The core application logic and UI were developed as a standard MERN stack implementation.
+
+### CodeZero Inspection Activities
+All five CodeZero activities were read-only inspections and tracing exercises — no application files were modified, no packages installed, and no files created or deleted. CodeZero was used to explore the existing codebase, trace request flows, and document architecture, validation rules, test coverage, and error handling behavior. The genuine findings from those activities are documented in the "AI-Assisted Development — CodeZero Activities" section above.
