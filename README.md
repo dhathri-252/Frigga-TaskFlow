@@ -69,10 +69,44 @@ cd client
 npm install
 # Start development server:
 npm run dev
+# Or on port 5175 (matches FRONTEND_URL in server/.env for local CORS):
+npx vite --host localhost --port 5175 --strictPort
 ```
 
 ### Environment Variables
-See `.env.example` in the server directory for all available variables.
+- Server (`server/.env.example`): `MONGODB_URI`, `PORT`, `FRONTEND_URL` (exact allowed frontend origin, e.g. `http://localhost:5175`), `NODE_ENV`.
+- Client (`client/.env.example`): `VITE_API_URL` (e.g. `http://localhost:5000/api`).
+- Never commit real `.env` files — they are gitignored.
+
+## Screenshots
+Real screenshots captured from the running application (Chrome via Playwright, 1400px desktop):
+
+![Dashboard](screenshots/dashboard-desktop.png)
+
+![Task creation form filled in](screenshots/task-creation.png)
+
+![Task list with multiple tasks](screenshots/task-list.png)
+
+![Dashboard statistics with completed tasks](screenshots/completed-stats.png)
+
+## Browser Testing Results
+Verified by driving the real UI in Chrome (Playwright) against the running frontend (`http://localhost:5175`), backend (`http://localhost:5000`) and MongoDB. Test data used identifiable `ZZTEST` titles and was deleted afterwards; the two pre-existing tasks were left untouched. Results: **0 console errors, 0 page errors, 0 failed network requests** during the run.
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Dashboard renders (no blank screen) | PASS | Title + stats rendered; `GET /api/tasks` returned 200 in-browser |
+| Create task | PASS | `ZZTEST Alpha task`, `ZZTEST Beta task`, `Weekly project review` created via form; stats Total 2 → 5 |
+| Edit task | PASS | `ZZTEST Alpha task` → `ZZTEST Alpha edited` saved and displayed |
+| Mark completed | PASS | Stats Completed 1 → 2; task shows `Undo` |
+| Mark incomplete | PASS | Stats Completed 2 → 1; `Complete` button returns |
+| Delete task | PASS | `ZZTEST Beta task` deleted via UI; absent after reload |
+| Search | PASS | Searching `ZZTEST Alpha edited` shows only that task |
+| Filter (All/Pending/Completed) | PASS | Completed filter shows only completed; Pending shows only pending |
+| Sort (Newest/Oldest) | PASS | Visible order reverses exactly between Newest and Oldest |
+| Persistence after browser reload | PASS | Edited/completed state and task list unchanged after reload |
+| Cleanup of test data | PASS | All `ZZTEST` tasks removed via UI; only the 2 pre-existing tasks remain |
+
+Automated API tests: `cd server && npm test` — **9 passing** (Mocha/Chai/Supertest against isolated `taskflow_test` database; see Activity 4 below).
 
 ## API Endpoints
 | Method | Endpoint | Description | Auth | Validation |
@@ -145,6 +179,9 @@ Inspected `task.routes.js` (GET, PUT, DELETE routes), `errorHandler.js`, `Task.m
 - Frontend requires running backend API server
 - No authentication/authorization implemented
 - Single-user system (no user accounts)
+- Backend CORS allows one exact frontend origin (`FRONTEND_URL`); the frontend must be served from that origin (e.g. `http://localhost:5175`) or browser calls are blocked
+- `server` dev script uses `nodemon`; if `nodemon` is not installed, use `npm start` (`node index.js`)
+- API test gaps: no coverage for GET nonexistent/invalid ID, PUT nonexistent ID, or PUT payload edge cases (see Activity 5)
 
 ## AI Development Experience
 This assessment was completed with the assistance of AI coding tools (Cline) for debugging CommonJS/ES-module mismatches, fixing mongoose connection handling in tests, and resolving validation import errors. The core application logic and UI were developed as a standard MERN stack implementation.

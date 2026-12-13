@@ -1,4 +1,4 @@
-const SearchFilter = ({ search, setSearch, filter, setFilter }) => {
+const SearchFilter = ({ search, setSearch, filter, setFilter, sort, setSort }) => {
   return (
     <div style={{ marginBottom: '1.5rem' }}>
       <input

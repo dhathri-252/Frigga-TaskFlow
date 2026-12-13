@@ -4,7 +4,7 @@ const TaskList = ({ tasks, onToggle, onDelete, onUpdate }) => {
   return (
     <div style={{ display: 'grid', gap: '1rem' }}>
       {tasks.map(t => (
-        <TaskItem key={t._id} onToggle={onToggle} onDelete={onDelete} onUpdate={onUpdate} />
+        <TaskItem key={t._id} task={t} onToggle={onToggle} onDelete={onDelete} onEdit={(id, title, description) => onUpdate(id, { title, description })} />
       ))}
     </div>
   );
