@@ -7,7 +7,7 @@ const API = import.meta.env.VITE_API_URL + '/tasks';
 
 const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('newest');
@@ -15,10 +15,23 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetch(API)
-      .then(r => r.ok ? r.json() : Promise.reject(r.statusText))
-      .then(d => setTasks(d.data || d))
-      .catch(e => setError(e))
-      .finally(() => setLoading(false));
+      .then(r => {
+        if (!r.ok) {
+          throw new Error(`HTTP error! status: ${r.status}`);
+        }
+        return r.json();
+      })
+      .then(d => {
+        // Handle both {"success": true, "data": [...]} and raw array [...]
+        const data = d.data || (d.success === true ? d : []);
+        setTasks(Array.isArray(data) ? data : []);
+        setLoading(false);
+      })
+      .catch(e => {
+        console.error('Task fetch error:', e);
+        setError(e.message || 'Failed to load tasks');
+        setLoading(false);
+      });
   }, [filter, sort, search]);
 
   const total = tasks.length;
