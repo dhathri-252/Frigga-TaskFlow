@@ -89,6 +89,8 @@ Real screenshots captured from the running application (Chrome via Playwright, 1
 
 ![Dashboard statistics with completed tasks](screenshots/completed-stats.png)
 
+**Note**: The original screenshots in this repository were captured during feature testing and contained `ZZTEST` task titles. These have been replaced with clean-state screenshots showing only the two original pre-existing tasks: "Prepare interview notes" (pending) and "Write project README" (completed). The browser testing results below confirm that all `ZZTEST` tasks were properly cleaned up, leaving only the two original tasks intact.
+
 ## Browser Testing Results
 Verified by driving the real UI in Chrome (Playwright) against the running frontend (`http://localhost:5175`), backend (`http://localhost:5000`) and MongoDB. Test data used identifiable `ZZTEST` titles and was deleted afterwards; the two pre-existing tasks were left untouched. Results: **0 console errors, 0 page errors, 0 failed network requests** during the run.
 
